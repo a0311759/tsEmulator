@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Express Playground Documentation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script id="ep-theme">(function(){var r=document.documentElement,t=null;try{t=sessionStorage.getItem('ui-theme')}catch(e){}
+if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';r.setAttribute('data-theme',t);
+document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('theme');function show(){b.textContent=r.getAttribute('data-theme')==='dark'?'\u2600\ufe0f':'\ud83c\udf19'}show();
+b.addEventListener('click',function(){var n=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{sessionStorage.setItem('ui-theme',n)}catch(e){}show()})})})();</script>
+</head>
+<body class="doc">
+<header class="top">
+  <h1>Express Playground</h1>
+  <nav><a href="index.html">Playground</a><a href="documentation.html" aria-current="page">Documentation</a></nav>
+  <button id="theme" title="Toggle dark / light theme" aria-label="Toggle theme">&#127769;</button>
+  <a class="btn" href="index.html">Open the playground</a>
+</header>
+<main>
+<h2 id="overview">Learn Express in the playground</h2>
+<p>Express is the most popular web framework for Node.js: you describe which URLs your server answers and what it replies. This page has a guide to <a href="#platform">using this platform</a> and a tutorial in 4 parts. Every lesson is a complete project: press <b>Open in playground</b>, <b>Run</b>, then use the <b>Request</b> tab to talk to your server. Nothing is installed or uploaded: the server runs inside your browser.</p>
+<ul class="toc"><li><a href="#platform">Using this platform</a></li><li><a href="#basics">Routes and responses</a></li><li><a href="#middleware">Middleware, bodies and routers</a></li><li><a href="#rest">Building a REST API</a></li><li><a href="#tools">Testing and debugging</a></li><li><a href="#next">Where next</a></li></ul>
+
+<h2 id="platform">Using this platform</h2>
+<p>The playground runs your server code inside a <b>Web Worker</b> using a small built-in implementation of Express 5 (routing, middleware, routers, JSON/form parsing, error handling, <code>req</code> and <code>res</code>). There are no real network connections: the <b>Request</b> tab and <code>fetch()</code> deliver requests straight to your app.</p>
+<h3 id="p-files">Files and tabs</h3>
+<ul>
+<li>Every file is a tab. <b>+ File</b> adds one: type a name like <code>routes/users.js</code> or <code>data.json</code> (folders are created from the path). Allowed endings: <code>.js</code> and <code>.json</code>. <b>Rename</b> and <b>Delete</b> act on the current tab (renaming does not rewrite <code>require</code> lines).</li>
+<li><b>Open file</b> loads files from your device. <b>Download file</b> saves the current tab; <b>Download project</b> saves everything as a .zip you can run with Node.js.</li>
+</ul>
+<h3 id="p-entry">How a project runs</h3>
+<ul>
+<li>The entry file is the first of <code>index.js</code>, <code>server.js</code>, <code>app.js</code>, <code>main.js</code>. It creates the app and calls <code>app.listen(port)</code>.</li>
+<li>Split code with CommonJS (<code>require('./routes/users')</code>, <code>module.exports = router</code>) or ES modules (<code>import</code> / <code>export</code>); both work. <code>.json</code> files can be required as data. Top-level <code>await</code> is not supported (wrap code in an <code>async</code> function).</li>
+<li>Built-in modules: <code>express</code>, <code>http</code>, <code>path</code>, <code>fs</code> (a virtual disk that holds your project files; writes last until the next Run), <code>util</code>, <code>events</code>, <code>os</code>, <code>crypto</code> (randomUUID, randomBytes), <code>url</code>, <code>querystring</code>, <code>assert</code>, <code>timers/promises</code>, and small versions of <code>cors</code>, <code>morgan</code>, <code>cookie-parser</code>, <code>helmet</code>, <code>body-parser</code>, <code>uuid</code> and <code>dotenv</code>. Other npm packages are not available.</li>
+</ul>
+<h3 id="p-run">Run, Stop and the Request tab</h3>
+<ul>
+<li><b>Run</b> (or <kbd>Ctrl</kbd>+<kbd>Enter</kbd>) compiles every file and starts a fresh server. A syntax error stops the run and the console shows the file, line and column with a code excerpt; the editor jumps there.</li>
+<li><b>Stop</b> (in the console bar) ends the server. A server stuck in an endless loop can always be stopped this way.</li>
+<li>In the <b>Request</b> tab choose a method, type a path (<code>/users/1?x=2</code>) and press <b>Send</b> (or Enter in the path box). Open <b>Headers &amp; body</b> to add headers (one <code>Name: value</code> per line) and a request body; a body that starts with <code>{</code> or <code>[</code> is sent as JSON automatically.</li>
+<li>After the server starts, your routes appear as small buttons. Click one to fill in the method and path (<code>:id</code> becomes <code>1</code>).</li>
+<li>You see the status, time, size, response headers and body (JSON is pretty-printed). Every request is also logged in the console as <code>&rarr; GET /path 200 OK 3 ms</code>.</li>
+</ul>
+<h3 id="p-console">The console</h3>
+<ul>
+<li>It shows <code>console.log / info / warn / error / table / group / time / count / assert</code>, uncaught errors with <code>file.js:line</code>, and errors thrown inside routes with a stack trace. Objects and arrays open with a click; filter by level or text; <b>Keep</b> stops it clearing on each run.</li>
+<li>The <code>&gt;</code> prompt runs JavaScript inside the server. Try <code>await fetch('/').then(r =&gt; r.text())</code>, <code>app._router.stack.length</code> or <code>process.env</code>. <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> recall earlier commands.</li>
+<li>If a route never responds, after 8 seconds the request is answered with 504 and the console explains that <code>res.send()</code> or <code>next()</code> was probably forgotten.</li>
+</ul>
+<h3 id="p-limits">What is different from real Express</h3>
+<ul>
+<li>It is a re-implementation, not the real package: no template engines (<code>res.render</code>), no sessions, no file upload, no streaming or WebSockets, no <code>Buffer</code>, and bodies are text. Path patterns support <code>:param</code>, <code>:param?</code>, <code>(regex)</code>, <code>*</code>, arrays and regular expressions.</li>
+<li>Like Express 5, <code>req.body</code> is <code>undefined</code> until a body parser (<code>express.json()</code>) runs, and a rejected promise in a route goes to your error handler.</li>
+<li><code>fetch()</code> to <code>localhost</code> or to a relative path reaches your app; <code>fetch()</code> to other sites is a real request and follows normal browser CORS rules.</li>
+</ul>
+
+<h2 id="basics">Part 1: Routes and responses</h2>
+<p>A <em>route</em> connects a method and a path (like <code>GET /users</code>) to a function that builds the reply.</p>
+<ul class="toc"><li><a href="#basics-1">Your first server</a></li><li><a href="#basics-2">Several routes and methods</a></li><li><a href="#basics-3">Route parameters and query strings</a></li><li><a href="#basics-4">Sending responses</a></li><li><a href="#basics-5">Reading the request</a></li></ul>
+<h3 id="basics-1">1. Your first server</h3>
+<p>Three lines create an app. <code>app.get(path, handler)</code> answers GET requests for that path. The handler receives <code>req</code> (the request) and <code>res</code> (the response); <code>res.send()</code> sends text or HTML. <code>app.listen(port)</code> starts the server. Press Run, then in the <b>Request</b> tab send <code>GET /</code>.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+app.get(&#x27;/&#x27;, (req, res) =&gt; {
+  res.send(&#x27;Hello, World!&#x27;);
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\napp.get(&#x27;/&#x27;, (req, res) =&gt; {\n  res.send(&#x27;Hello, World!&#x27;);\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="basics-2">2. Several routes and methods</h3>
+<p>Each HTTP method has a function: <code>get</code> (read), <code>post</code> (create), <code>put</code> and <code>patch</code> (update), <code>delete</code> (remove). The same path can have different handlers per method. A request that matches no route gets the default <b>404</b> page. Use the route buttons in the Request tab to try each one.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+app.get(&#x27;/&#x27;, (req, res) =&gt; res.send(&#x27;Home&#x27;));
+app.get(&#x27;/about&#x27;, (req, res) =&gt; res.send(&#x27;About us&#x27;));
+app.post(&#x27;/contact&#x27;, (req, res) =&gt; res.status(201).send(&#x27;Message received&#x27;));
+app.put(&#x27;/settings&#x27;, (req, res) =&gt; res.send(&#x27;Settings replaced&#x27;));
+app.delete(&#x27;/account&#x27;, (req, res) =&gt; res.send(&#x27;Account deleted&#x27;));
+
+app.all(&#x27;/any&#x27;, (req, res) =&gt; res.send(&#x27;I answer every method: &#x27; + req.method));
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\napp.get(&#x27;/&#x27;, (req, res) =&gt; res.send(&#x27;Home&#x27;));\napp.get(&#x27;/about&#x27;, (req, res) =&gt; res.send(&#x27;About us&#x27;));\napp.post(&#x27;/contact&#x27;, (req, res) =&gt; res.status(201).send(&#x27;Message received&#x27;));\napp.put(&#x27;/settings&#x27;, (req, res) =&gt; res.send(&#x27;Settings replaced&#x27;));\napp.delete(&#x27;/account&#x27;, (req, res) =&gt; res.send(&#x27;Account deleted&#x27;));\n\napp.all(&#x27;/any&#x27;, (req, res) =&gt; res.send(&#x27;I answer every method: &#x27; + req.method));\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="basics-3">3. Route parameters and query strings</h3>
+<p>A <code>:name</code> in the path captures that part of the URL into <code>req.params</code>. The part after <code>?</code> is parsed into <code>req.query</code>. Both are always strings: convert with <code>Number()</code>. Try <code>/users/42</code> and <code>/search?q=cats&amp;page=2</code>.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+app.get(&#x27;/users/:id&#x27;, (req, res) =&gt; {
+  res.json({ id: Number(req.params.id), type: typeof req.params.id });
+});
+
+app.get(&#x27;/posts/:year/:month&#x27;, (req, res) =&gt; {
+  res.json(req.params);               // { year: &#x27;2026&#x27;, month: &#x27;12&#x27; }
+});
+
+app.get(&#x27;/search&#x27;, (req, res) =&gt; {
+  const { q = &#x27;&#x27;, page = &#x27;1&#x27; } = req.query;
+  res.json({ q, page: Number(page), all: req.query });
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\napp.get(&#x27;/users/:id&#x27;, (req, res) =&gt; {\n  res.json({ id: Number(req.params.id), type: typeof req.params.id });\n});\n\napp.get(&#x27;/posts/:year/:month&#x27;, (req, res) =&gt; {\n  res.json(req.params);               // { year: &#x27;2026&#x27;, month: &#x27;12&#x27; }\n});\n\napp.get(&#x27;/search&#x27;, (req, res) =&gt; {\n  const { q = &#x27;&#x27;, page = &#x27;1&#x27; } = req.query;\n  res.json({ q, page: Number(page), all: req.query });\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="basics-4">4. Sending responses</h3>
+<p><code>res.send()</code> sends text/HTML, <code>res.json()</code> sends JSON (and sets the Content-Type), <code>res.status(code)</code> sets the status (chainable), <code>res.sendStatus(code)</code> sends just the status text, <code>res.redirect(url)</code> redirects, and <code>res.set(name, value)</code> sets a header. Only one response may be sent per request.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+app.get(&#x27;/text&#x27;, (req, res) =&gt; res.send(&#x27;plain text&#x27;));
+app.get(&#x27;/html&#x27;, (req, res) =&gt; res.send(&#x27;&lt;h1&gt;Big&lt;/h1&gt;&lt;p&gt;HTML&lt;/p&gt;&#x27;));
+app.get(&#x27;/json&#x27;, (req, res) =&gt; res.json({ ok: true, items: [1, 2, 3] }));
+app.get(&#x27;/created&#x27;, (req, res) =&gt; res.status(201).json({ id: 7 }));
+app.get(&#x27;/empty&#x27;, (req, res) =&gt; res.sendStatus(204));
+app.get(&#x27;/redirect&#x27;, (req, res) =&gt; res.redirect(&#x27;/json&#x27;));
+app.get(&#x27;/header&#x27;, (req, res) =&gt; {
+  res.set(&#x27;X-Custom&#x27;, &#x27;hello&#x27;);
+  res.type(&#x27;text/plain&#x27;).send(&#x27;look at the response headers&#x27;);
+});
+app.get(&#x27;/error&#x27;, (req, res) =&gt; res.status(500).json({ error: &#x27;Something went wrong&#x27; }));
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\napp.get(&#x27;/text&#x27;, (req, res) =&gt; res.send(&#x27;plain text&#x27;));\napp.get(&#x27;/html&#x27;, (req, res) =&gt; res.send(&#x27;&lt;h1&gt;Big&lt;/h1&gt;&lt;p&gt;HTML&lt;/p&gt;&#x27;));\napp.get(&#x27;/json&#x27;, (req, res) =&gt; res.json({ ok: true, items: [1, 2, 3] }));\napp.get(&#x27;/created&#x27;, (req, res) =&gt; res.status(201).json({ id: 7 }));\napp.get(&#x27;/empty&#x27;, (req, res) =&gt; res.sendStatus(204));\napp.get(&#x27;/redirect&#x27;, (req, res) =&gt; res.redirect(&#x27;/json&#x27;));\napp.get(&#x27;/header&#x27;, (req, res) =&gt; {\n  res.set(&#x27;X-Custom&#x27;, &#x27;hello&#x27;);\n  res.type(&#x27;text/plain&#x27;).send(&#x27;look at the response headers&#x27;);\n});\napp.get(&#x27;/error&#x27;, (req, res) =&gt; res.status(500).json({ error: &#x27;Something went wrong&#x27; }));\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="basics-5">5. Reading the request</h3>
+<p><code>req</code> carries everything the client sent: <code>req.method</code>, <code>req.path</code>, <code>req.params</code>, <code>req.query</code>, <code>req.headers</code> (names in lower case), <code>req.get("Header-Name")</code> and <code>req.body</code> (see the next part). In the Request tab, open <b>Headers &amp; body</b> and add your own header to see it echoed.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+app.get(&#x27;/echo&#x27;, (req, res) =&gt; {
+  res.json({
+    method: req.method,
+    path: req.path,
+    url: req.originalUrl,
+    query: req.query,
+    host: req.hostname,
+    accepts: req.get(&#x27;accept&#x27;),
+    custom: req.get(&#x27;x-demo&#x27;) || &#x27;(send an X-Demo header)&#x27;,
+    headers: req.headers,
+  });
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\napp.get(&#x27;/echo&#x27;, (req, res) =&gt; {\n  res.json({\n    method: req.method,\n    path: req.path,\n    url: req.originalUrl,\n    query: req.query,\n    host: req.hostname,\n    accepts: req.get(&#x27;accept&#x27;),\n    custom: req.get(&#x27;x-demo&#x27;) || &#x27;(send an X-Demo header)&#x27;,\n    headers: req.headers,\n  });\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h2 id="middleware">Part 2: Middleware, bodies and routers</h2>
+<p>Middleware are functions that run between the request and your route. They can change <code>req</code>/<code>res</code>, stop the request, or pass it on with <code>next()</code>.</p>
+<ul class="toc"><li><a href="#middleware-1">Middleware</a></li><li><a href="#middleware-2">JSON and form bodies</a></li><li><a href="#middleware-3">Routers and several files</a></li><li><a href="#middleware-4">Error handling</a></li><li><a href="#middleware-5">Async routes and timers</a></li></ul>
+<h3 id="middleware-1">1. Middleware</h3>
+<p>A middleware has the signature <code>(req, res, next)</code>. Register it with <code>app.use()</code>; it runs for every request below it, in the order written. Call <code>next()</code> to continue, or send a response to stop. Pass a path first (<code>app.use("/admin", fn)</code>) to limit it. Look at the console while sending requests.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+app.use((req, res, next) =&gt; {
+  console.log(&#x27;1. logger:&#x27;, req.method, req.url);
+  req.requestTime = new Date().toISOString();   // add data for later handlers
+  next();
+});
+
+app.use(&#x27;/admin&#x27;, (req, res, next) =&gt; {
+  console.log(&#x27;2. admin check&#x27;);
+  if (req.query.key !== &#x27;123&#x27;) return res.status(403).send(&#x27;Forbidden: add ?key=123&#x27;);
+  next();
+});
+
+app.get(&#x27;/&#x27;, (req, res) =&gt; res.send(&#x27;Public, requested at &#x27; + req.requestTime));
+app.get(&#x27;/admin&#x27;, (req, res) =&gt; res.send(&#x27;Welcome, admin&#x27;));
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\napp.use((req, res, next) =&gt; {\n  console.log(&#x27;1. logger:&#x27;, req.method, req.url);\n  req.requestTime = new Date().toISOString();   // add data for later handlers\n  next();\n});\n\napp.use(&#x27;/admin&#x27;, (req, res, next) =&gt; {\n  console.log(&#x27;2. admin check&#x27;);\n  if (req.query.key !== &#x27;123&#x27;) return res.status(403).send(&#x27;Forbidden: add ?key=123&#x27;);\n  next();\n});\n\napp.get(&#x27;/&#x27;, (req, res) =&gt; res.send(&#x27;Public, requested at &#x27; + req.requestTime));\napp.get(&#x27;/admin&#x27;, (req, res) =&gt; res.send(&#x27;Welcome, admin&#x27;));\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="middleware-2">2. JSON and form bodies</h3>
+<p>A POST body is not read automatically. Add <code>express.json()</code> to parse JSON bodies and <code>express.urlencoded({ extended: true })</code> for HTML form bodies; the result appears in <code>req.body</code>. In the Request tab choose POST, open <b>Headers &amp; body</b> and type <code>{"name": "Ada"}</code>. Without the parser <code>req.body</code> is <code>undefined</code>.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.post(&#x27;/users&#x27;, (req, res) =&gt; {
+  console.log(&#x27;body:&#x27;, req.body);
+  const { name } = req.body || {};
+  if (!name) return res.status(400).json({ error: &#x27;name is required&#x27; });
+  res.status(201).json({ id: 1, name });
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<div class="note">To send a form body, add the header <code>Content-Type: application/x-www-form-urlencoded</code> and the body <code>name=Ada&amp;age=36</code>. Send broken JSON to see Express answer 400.</div>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\napp.use(express.json());\napp.use(express.urlencoded({ extended: true }));\n\napp.post(&#x27;/users&#x27;, (req, res) =&gt; {\n  console.log(&#x27;body:&#x27;, req.body);\n  const { name } = req.body || {};\n  if (!name) return res.status(400).json({ error: &#x27;name is required&#x27; });\n  res.status(201).json({ id: 1, name });\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="middleware-3">3. Routers and several files</h3>
+<p><code>express.Router()</code> is a mini-app for a group of routes. Put it in its own file, export it with <code>module.exports</code> and mount it under a prefix with <code>app.use("/api/users", router)</code>. Inside the router the paths are relative to the prefix. Use <b>+ File</b> to create files like this.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const usersRouter = require(&#x27;./routes/users&#x27;);
+
+const app = express();
+app.use(express.json());
+app.use(&#x27;/api/users&#x27;, usersRouter);       // GET /api/users, GET /api/users/1 ...
+
+app.get(&#x27;/&#x27;, (req, res) =&gt; res.send(&#x27;See /api/users&#x27;));
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p class="lbl">routes/users.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const router = express.Router();
+const users = require(&#x27;../data/users.json&#x27;);
+
+router.get(&#x27;/&#x27;, (req, res) =&gt; res.json(users));
+
+router.get(&#x27;/:id&#x27;, (req, res) =&gt; {
+  const user = users.find(u =&gt; u.id === Number(req.params.id));
+  user ? res.json(user) : res.status(404).json({ error: &#x27;No such user&#x27; });
+});
+
+module.exports = router;
+</code></pre>
+<p class="lbl">data/users.json</p>
+<pre class="ex"><code>[
+  { &quot;id&quot;: 1, &quot;name&quot;: &quot;Ada&quot; },
+  { &quot;id&quot;: 2, &quot;name&quot;: &quot;Alan&quot; }
+]
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst usersRouter = require(&#x27;./routes/users&#x27;);\n\nconst app = express();\napp.use(express.json());\napp.use(&#x27;/api/users&#x27;, usersRouter);       // GET /api/users, GET /api/users/1 ...\n\napp.get(&#x27;/&#x27;, (req, res) =&gt; res.send(&#x27;See /api/users&#x27;));\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;, &quot;routes/users.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst router = express.Router();\nconst users = require(&#x27;../data/users.json&#x27;);\n\nrouter.get(&#x27;/&#x27;, (req, res) =&gt; res.json(users));\n\nrouter.get(&#x27;/:id&#x27;, (req, res) =&gt; {\n  const user = users.find(u =&gt; u.id === Number(req.params.id));\n  user ? res.json(user) : res.status(404).json({ error: &#x27;No such user&#x27; });\n});\n\nmodule.exports = router;\n&quot;, &quot;data/users.json&quot;: &quot;[\n  { \&quot;id\&quot;: 1, \&quot;name\&quot;: \&quot;Ada\&quot; },\n  { \&quot;id\&quot;: 2, \&quot;name\&quot;: \&quot;Alan\&quot; }\n]\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="middleware-4">4. Error handling</h3>
+<p>If a handler throws, or you call <code>next(err)</code>, Express skips to the <em>error-handling middleware</em>: a function with <b>four</b> parameters <code>(err, req, res, next)</code> registered after your routes. Set <code>err.status</code> to choose the response code. Always add a catch-all 404 handler before it. In Express 5, a rejected promise in an <code>async</code> handler is passed on automatically.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+app.get(&#x27;/ok&#x27;, (req, res) =&gt; res.send(&#x27;fine&#x27;));
+app.get(&#x27;/throw&#x27;, () =&gt; { throw new Error(&#x27;sync error&#x27;); });
+app.get(&#x27;/async&#x27;, async () =&gt; { throw new Error(&#x27;async error&#x27;); });
+app.get(&#x27;/bad/:id&#x27;, (req, res, next) =&gt; {
+  if (isNaN(req.params.id)) {
+    const err = new Error(&#x27;id must be a number&#x27;);
+    err.status = 400;
+    return next(err);
+  }
+  res.send(&#x27;id ok&#x27;);
+});
+
+// 404: nothing above matched
+app.use((req, res) =&gt; res.status(404).json({ error: &#x27;Not found&#x27; }));
+
+// error handler: four parameters, registered last
+app.use((err, req, res, next) =&gt; {
+  console.error(&#x27;Caught:&#x27;, err.message);
+  res.status(err.status || 500).json({ error: err.message });
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\napp.get(&#x27;/ok&#x27;, (req, res) =&gt; res.send(&#x27;fine&#x27;));\napp.get(&#x27;/throw&#x27;, () =&gt; { throw new Error(&#x27;sync error&#x27;); });\napp.get(&#x27;/async&#x27;, async () =&gt; { throw new Error(&#x27;async error&#x27;); });\napp.get(&#x27;/bad/:id&#x27;, (req, res, next) =&gt; {\n  if (isNaN(req.params.id)) {\n    const err = new Error(&#x27;id must be a number&#x27;);\n    err.status = 400;\n    return next(err);\n  }\n  res.send(&#x27;id ok&#x27;);\n});\n\n// 404: nothing above matched\napp.use((req, res) =&gt; res.status(404).json({ error: &#x27;Not found&#x27; }));\n\n// error handler: four parameters, registered last\napp.use((err, req, res, next) =&gt; {\n  console.error(&#x27;Caught:&#x27;, err.message);\n  res.status(err.status || 500).json({ error: err.message });\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="middleware-5">5. Async routes and timers</h3>
+<p>Handlers can be <code>async</code> and <code>await</code> promises, which is how you will talk to databases and other services. Here a pretend database function waits 300 ms. Use try/catch for errors you want to handle yourself; let the rest reach the error handler.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+const wait = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+async function findUser(id) {
+  await wait(300);                              // pretend this is a database
+  return id === 1 ? { id: 1, name: &#x27;Ada&#x27; } : null;
+}
+
+app.get(&#x27;/users/:id&#x27;, async (req, res) =&gt; {
+  const user = await findUser(Number(req.params.id));
+  if (!user) return res.status(404).json({ error: &#x27;User not found&#x27; });
+  res.json(user);
+});
+
+app.get(&#x27;/parallel&#x27;, async (req, res) =&gt; {
+  const t = Date.now();
+  const [a, b] = await Promise.all([findUser(1), findUser(1)]);   // runs together
+  res.json({ a, b, tookMs: Date.now() - t });
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\nconst wait = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));\nasync function findUser(id) {\n  await wait(300);                              // pretend this is a database\n  return id === 1 ? { id: 1, name: &#x27;Ada&#x27; } : null;\n}\n\napp.get(&#x27;/users/:id&#x27;, async (req, res) =&gt; {\n  const user = await findUser(Number(req.params.id));\n  if (!user) return res.status(404).json({ error: &#x27;User not found&#x27; });\n  res.json(user);\n});\n\napp.get(&#x27;/parallel&#x27;, async (req, res) =&gt; {\n  const t = Date.now();\n  const [a, b] = await Promise.all([findUser(1), findUser(1)]);   // runs together\n  res.json({ a, b, tookMs: Date.now() - t });\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h2 id="rest">Part 3: Building a REST API</h2>
+<p>REST means using URLs for <em>things</em> (nouns) and HTTP methods for <em>actions</em>.</p>
+<ul class="toc"><li><a href="#rest-1">CRUD with an in-memory list</a></li><li><a href="#rest-2">Validation, filtering and paging</a></li><li><a href="#rest-3">Simple token authentication</a></li></ul>
+<h3 id="rest-1">1. CRUD with an in-memory list</h3>
+<p>Create, Read, Update, Delete: the four things most APIs do. The data lives in a JavaScript array, so it resets on each Run. Use the right method and status: <b>201</b> for created, <b>200</b> for success, <b>204</b> for success with no body, <b>400</b> for bad input, <b>404</b> for a missing thing.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+app.use(express.json());
+
+let nextId = 4;
+const books = [
+  { id: 1, title: &#x27;Dune&#x27;, year: 1965 },
+  { id: 2, title: &#x27;Emma&#x27;, year: 1815 },
+  { id: 3, title: &#x27;Ulysses&#x27;, year: 1922 },
+];
+
+app.get(&#x27;/books&#x27;, (req, res) =&gt; res.json(books));
+
+app.get(&#x27;/books/:id&#x27;, (req, res) =&gt; {
+  const book = books.find(b =&gt; b.id === Number(req.params.id));
+  if (!book) return res.status(404).json({ error: &#x27;Book not found&#x27; });
+  res.json(book);
+});
+
+app.post(&#x27;/books&#x27;, (req, res) =&gt; {
+  const { title, year } = req.body || {};
+  if (!title) return res.status(400).json({ error: &#x27;title is required&#x27; });
+  const book = { id: nextId++, title, year: year || null };
+  books.push(book);
+  res.status(201).json(book);
+});
+
+app.put(&#x27;/books/:id&#x27;, (req, res) =&gt; {
+  const i = books.findIndex(b =&gt; b.id === Number(req.params.id));
+  if (i &lt; 0) return res.status(404).json({ error: &#x27;Book not found&#x27; });
+  books[i] = { id: books[i].id, title: req.body.title, year: req.body.year };
+  res.json(books[i]);
+});
+
+app.delete(&#x27;/books/:id&#x27;, (req, res) =&gt; {
+  const i = books.findIndex(b =&gt; b.id === Number(req.params.id));
+  if (i &lt; 0) return res.status(404).json({ error: &#x27;Book not found&#x27; });
+  books.splice(i, 1);
+  res.sendStatus(204);
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\napp.use(express.json());\n\nlet nextId = 4;\nconst books = [\n  { id: 1, title: &#x27;Dune&#x27;, year: 1965 },\n  { id: 2, title: &#x27;Emma&#x27;, year: 1815 },\n  { id: 3, title: &#x27;Ulysses&#x27;, year: 1922 },\n];\n\napp.get(&#x27;/books&#x27;, (req, res) =&gt; res.json(books));\n\napp.get(&#x27;/books/:id&#x27;, (req, res) =&gt; {\n  const book = books.find(b =&gt; b.id === Number(req.params.id));\n  if (!book) return res.status(404).json({ error: &#x27;Book not found&#x27; });\n  res.json(book);\n});\n\napp.post(&#x27;/books&#x27;, (req, res) =&gt; {\n  const { title, year } = req.body || {};\n  if (!title) return res.status(400).json({ error: &#x27;title is required&#x27; });\n  const book = { id: nextId++, title, year: year || null };\n  books.push(book);\n  res.status(201).json(book);\n});\n\napp.put(&#x27;/books/:id&#x27;, (req, res) =&gt; {\n  const i = books.findIndex(b =&gt; b.id === Number(req.params.id));\n  if (i &lt; 0) return res.status(404).json({ error: &#x27;Book not found&#x27; });\n  books[i] = { id: books[i].id, title: req.body.title, year: req.body.year };\n  res.json(books[i]);\n});\n\napp.delete(&#x27;/books/:id&#x27;, (req, res) =&gt; {\n  const i = books.findIndex(b =&gt; b.id === Number(req.params.id));\n  if (i &lt; 0) return res.status(404).json({ error: &#x27;Book not found&#x27; });\n  books.splice(i, 1);\n  res.sendStatus(204);\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="rest-2">2. Validation, filtering and paging</h3>
+<p>Never trust input. Check types and ranges and answer with <b>400</b> (or <b>422</b>) and a helpful message. Lists usually accept <code>?search=</code>, <code>?sort=</code> and <code>?page=&amp;limit=</code>. Try <code>/items?search=pen&amp;sort=price&amp;page=1&amp;limit=2</code>.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+app.use(express.json());
+
+const items = [
+  { id: 1, name: &#x27;Pen&#x27;, price: 1.5 }, { id: 2, name: &#x27;Pencil&#x27;, price: 0.8 },
+  { id: 3, name: &#x27;Notebook&#x27;, price: 4 }, { id: 4, name: &#x27;Backpack&#x27;, price: 35 },
+  { id: 5, name: &#x27;Penknife&#x27;, price: 12 },
+];
+
+app.get(&#x27;/items&#x27;, (req, res) =&gt; {
+  const { search = &#x27;&#x27;, sort, page = &#x27;1&#x27;, limit = &#x27;3&#x27; } = req.query;
+  let list = items.filter(i =&gt; i.name.toLowerCase().includes(search.toLowerCase()));
+  if (sort === &#x27;price&#x27;) list = [...list].sort((a, b) =&gt; a.price - b.price);
+  const p = Math.max(1, parseInt(page, 10) || 1), n = Math.min(50, parseInt(limit, 10) || 3);
+  res.json({ total: list.length, page: p, items: list.slice((p - 1) * n, p * n) });
+});
+
+app.post(&#x27;/items&#x27;, (req, res) =&gt; {
+  const { name, price } = req.body || {};
+  const errors = [];
+  if (typeof name !== &#x27;string&#x27; || name.trim().length &lt; 2) errors.push(&#x27;name must be a string of at least 2 characters&#x27;);
+  if (typeof price !== &#x27;number&#x27; || price &lt; 0) errors.push(&#x27;price must be a number, 0 or more&#x27;);
+  if (errors.length) return res.status(400).json({ errors });
+  const item = { id: items.length + 1, name: name.trim(), price };
+  items.push(item);
+  res.status(201).json(item);
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\napp.use(express.json());\n\nconst items = [\n  { id: 1, name: &#x27;Pen&#x27;, price: 1.5 }, { id: 2, name: &#x27;Pencil&#x27;, price: 0.8 },\n  { id: 3, name: &#x27;Notebook&#x27;, price: 4 }, { id: 4, name: &#x27;Backpack&#x27;, price: 35 },\n  { id: 5, name: &#x27;Penknife&#x27;, price: 12 },\n];\n\napp.get(&#x27;/items&#x27;, (req, res) =&gt; {\n  const { search = &#x27;&#x27;, sort, page = &#x27;1&#x27;, limit = &#x27;3&#x27; } = req.query;\n  let list = items.filter(i =&gt; i.name.toLowerCase().includes(search.toLowerCase()));\n  if (sort === &#x27;price&#x27;) list = [...list].sort((a, b) =&gt; a.price - b.price);\n  const p = Math.max(1, parseInt(page, 10) || 1), n = Math.min(50, parseInt(limit, 10) || 3);\n  res.json({ total: list.length, page: p, items: list.slice((p - 1) * n, p * n) });\n});\n\napp.post(&#x27;/items&#x27;, (req, res) =&gt; {\n  const { name, price } = req.body || {};\n  const errors = [];\n  if (typeof name !== &#x27;string&#x27; || name.trim().length &lt; 2) errors.push(&#x27;name must be a string of at least 2 characters&#x27;);\n  if (typeof price !== &#x27;number&#x27; || price &lt; 0) errors.push(&#x27;price must be a number, 0 or more&#x27;);\n  if (errors.length) return res.status(400).json({ errors });\n  const item = { id: items.length + 1, name: name.trim(), price };\n  items.push(item);\n  res.status(201).json(item);\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="rest-3">3. Simple token authentication</h3>
+<p>Protect routes with middleware that checks a header. A real app would verify a signed token (JWT) or a session; this lesson shows the shape. A client logs in to get a token, then sends <code>Authorization: Bearer &lt;token&gt;</code> with later requests. Status <b>401</b> means "who are you?", <b>403</b> means "you may not".</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const crypto = require(&#x27;crypto&#x27;);
+const app = express();
+app.use(express.json());
+
+const tokens = new Map();                       // token -&gt; username
+const USERS = { ada: &#x27;lovelace&#x27;, alan: &#x27;turing&#x27; };
+
+app.post(&#x27;/login&#x27;, (req, res) =&gt; {
+  const { username, password } = req.body || {};
+  if (USERS[username] !== password) return res.status(401).json({ error: &#x27;Wrong username or password&#x27; });
+  const token = crypto.randomUUID();
+  tokens.set(token, username);
+  res.json({ token });
+});
+
+function auth(req, res, next) {
+  const header = req.get(&#x27;authorization&#x27;) || &#x27;&#x27;;
+  const user = tokens.get(header.replace(&#x27;Bearer &#x27;, &#x27;&#x27;));
+  if (!user) return res.status(401).json({ error: &#x27;Log in first&#x27; });
+  req.user = user;
+  next();
+}
+
+app.get(&#x27;/me&#x27;, auth, (req, res) =&gt; res.json({ user: req.user }));   // middleware for one route
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<div class="note">Send <code>POST /login</code> with body <code>{"username":"ada","password":"lovelace"}</code>, copy the token, then <code>GET /me</code> with the header <code>Authorization: Bearer &lt;token&gt;</code>.</div>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst crypto = require(&#x27;crypto&#x27;);\nconst app = express();\napp.use(express.json());\n\nconst tokens = new Map();                       // token -&gt; username\nconst USERS = { ada: &#x27;lovelace&#x27;, alan: &#x27;turing&#x27; };\n\napp.post(&#x27;/login&#x27;, (req, res) =&gt; {\n  const { username, password } = req.body || {};\n  if (USERS[username] !== password) return res.status(401).json({ error: &#x27;Wrong username or password&#x27; });\n  const token = crypto.randomUUID();\n  tokens.set(token, username);\n  res.json({ token });\n});\n\nfunction auth(req, res, next) {\n  const header = req.get(&#x27;authorization&#x27;) || &#x27;&#x27;;\n  const user = tokens.get(header.replace(&#x27;Bearer &#x27;, &#x27;&#x27;));\n  if (!user) return res.status(401).json({ error: &#x27;Log in first&#x27; });\n  req.user = user;\n  next();\n}\n\napp.get(&#x27;/me&#x27;, auth, (req, res) =&gt; res.json({ user: req.user }));   // middleware for one route\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h2 id="tools">Part 4: Testing and debugging</h2>
+<p>Ways to check that your server really does what you think.</p>
+<ul class="toc"><li><a href="#tools-1">Calling your server with fetch</a></li><li><a href="#tools-2">Reading errors and the console</a></li><li><a href="#tools-3">Cookies, headers and CORS</a></li></ul>
+<h3 id="tools-1">1. Calling your server with fetch</h3>
+<p>Inside the playground, <code>fetch()</code> to <code>localhost</code> (or a relative path) is delivered to your own app. That lets you write a small self-test that runs when the server starts, or try things from the console prompt: <code>await fetch("/users").then(r =&gt; r.json())</code>.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const assert = require(&#x27;assert&#x27;);
+const app = express();
+app.use(express.json());
+
+const users = [{ id: 1, name: &#x27;Ada&#x27; }];
+app.get(&#x27;/users&#x27;, (req, res) =&gt; res.json(users));
+app.post(&#x27;/users&#x27;, (req, res) =&gt; {
+  const u = { id: users.length + 1, name: req.body.name };
+  users.push(u);
+  res.status(201).json(u);
+});
+
+app.listen(3000, async () =&gt; {
+  console.log(&#x27;running self-test...&#x27;);
+  let r = await fetch(&#x27;/users&#x27;);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual((await r.json()).length, 1);
+
+  r = await fetch(&#x27;/users&#x27;, { method: &#x27;POST&#x27;, headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27; }, body: JSON.stringify({ name: &#x27;Alan&#x27; }) });
+  assert.strictEqual(r.status, 201);
+  console.log(&#x27;created:&#x27;, await r.json());
+
+  r = await fetch(&#x27;/nope&#x27;);
+  console.log(&#x27;unknown route -&gt;&#x27;, r.status);
+  console.log(&#x27;all tests passed&#x27;);
+});
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst assert = require(&#x27;assert&#x27;);\nconst app = express();\napp.use(express.json());\n\nconst users = [{ id: 1, name: &#x27;Ada&#x27; }];\napp.get(&#x27;/users&#x27;, (req, res) =&gt; res.json(users));\napp.post(&#x27;/users&#x27;, (req, res) =&gt; {\n  const u = { id: users.length + 1, name: req.body.name };\n  users.push(u);\n  res.status(201).json(u);\n});\n\napp.listen(3000, async () =&gt; {\n  console.log(&#x27;running self-test...&#x27;);\n  let r = await fetch(&#x27;/users&#x27;);\n  assert.strictEqual(r.status, 200);\n  assert.strictEqual((await r.json()).length, 1);\n\n  r = await fetch(&#x27;/users&#x27;, { method: &#x27;POST&#x27;, headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27; }, body: JSON.stringify({ name: &#x27;Alan&#x27; }) });\n  assert.strictEqual(r.status, 201);\n  console.log(&#x27;created:&#x27;, await r.json());\n\n  r = await fetch(&#x27;/nope&#x27;);\n  console.log(&#x27;unknown route -&gt;&#x27;, r.status);\n  console.log(&#x27;all tests passed&#x27;);\n});\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="tools-2">2. Reading errors and the console</h3>
+<p>When a route throws, the console shows the error with a stack trace, such as <code>at /products/:id (index.js:9:20)</code>, and the Request tab shows the 500 page. Click <b>&#9656; stack</b> in the console to open it. Use <code>console.log</code> / <code>console.table</code> to inspect data, and the <code>&gt;</code> prompt to try expressions in the running server. This project has deliberate bugs: find and fix them.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const app = express();
+
+const products = [{ id: 1, name: &#x27;Pen&#x27; }, { id: 2, name: &#x27;Book&#x27; }];
+
+app.get(&#x27;/products/:id&#x27;, (req, res) =&gt; {
+  const p = products.find(p =&gt; p.id === req.params.id);     // never matches: &quot;1&quot; !== 1
+  console.log(&#x27;looking for&#x27;, req.params.id, typeof req.params.id, &#x27;-&gt;&#x27;, p);
+  res.json({ name: p.name });
+});
+
+app.post(&#x27;/products&#x27;, (req, res) =&gt; {
+  console.log(&#x27;body is&#x27;, req.body);                          // undefined: no express.json()
+  res.status(201).json(req.body);
+});
+
+app.get(&#x27;/slow&#x27;, (req, res) =&gt; {
+  console.log(&#x27;this handler never replies&#x27;);                 // wait 8 s: the playground answers 504
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst app = express();\n\nconst products = [{ id: 1, name: &#x27;Pen&#x27; }, { id: 2, name: &#x27;Book&#x27; }];\n\napp.get(&#x27;/products/:id&#x27;, (req, res) =&gt; {\n  const p = products.find(p =&gt; p.id === req.params.id);     // never matches: \&quot;1\&quot; !== 1\n  console.log(&#x27;looking for&#x27;, req.params.id, typeof req.params.id, &#x27;-&gt;&#x27;, p);\n  res.json({ name: p.name });\n});\n\napp.post(&#x27;/products&#x27;, (req, res) =&gt; {\n  console.log(&#x27;body is&#x27;, req.body);                          // undefined: no express.json()\n  res.status(201).json(req.body);\n});\n\napp.get(&#x27;/slow&#x27;, (req, res) =&gt; {\n  console.log(&#x27;this handler never replies&#x27;);                 // wait 8 s: the playground answers 504\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+<h3 id="tools-3">3. Cookies, headers and CORS</h3>
+<p><code>res.cookie()</code> sets a cookie, and the <code>cookie-parser</code> middleware reads them into <code>req.cookies</code> (in the Request tab add a header <code>Cookie: visits=3</code> to simulate a browser). <code>cors()</code> adds the headers that let a web page from another site call your API. <code>morgan("dev")</code> logs every request.</p>
+<p class="lbl">index.js</p>
+<pre class="ex"><code>const express = require(&#x27;express&#x27;);
+const cors = require(&#x27;cors&#x27;);
+const morgan = require(&#x27;morgan&#x27;);
+const cookieParser = require(&#x27;cookie-parser&#x27;);
+
+const app = express();
+app.use(morgan(&#x27;dev&#x27;));          // logs: GET / 200 2.1 ms - 24
+app.use(cors());                 // Access-Control-Allow-Origin: *
+app.use(cookieParser());
+
+app.get(&#x27;/&#x27;, (req, res) =&gt; {
+  const visits = Number(req.cookies.visits || 0) + 1;
+  res.cookie(&#x27;visits&#x27;, visits, { httpOnly: true, maxAge: 60000 });
+  res.json({ visits, cookiesReceived: req.cookies });
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));
+</code></pre>
+<p><button class="small try" data-d="{&quot;files&quot;: {&quot;index.js&quot;: &quot;const express = require(&#x27;express&#x27;);\nconst cors = require(&#x27;cors&#x27;);\nconst morgan = require(&#x27;morgan&#x27;);\nconst cookieParser = require(&#x27;cookie-parser&#x27;);\n\nconst app = express();\napp.use(morgan(&#x27;dev&#x27;));          // logs: GET / 200 2.1 ms - 24\napp.use(cors());                 // Access-Control-Allow-Origin: *\napp.use(cookieParser());\n\napp.get(&#x27;/&#x27;, (req, res) =&gt; {\n  const visits = Number(req.cookies.visits || 0) + 1;\n  res.cookie(&#x27;visits&#x27;, visits, { httpOnly: true, maxAge: 60000 });\n  res.json({ visits, cookiesReceived: req.cookies });\n});\n\napp.listen(3000, () =&gt; console.log(&#x27;Listening on http://localhost:3000&#x27;));\n&quot;}, &quot;active&quot;: &quot;index.js&quot;}">Open in playground</button></p>
+
+<h2 id="next">Where next</h2>
+<ul>
+<li>Change a route, press <b>Run</b> and send the request again. Each Run starts a fresh server.</li>
+<li>The official docs at <a href="https://expressjs.com" target="_blank" rel="noopener">expressjs.com</a> describe everything that is shared with real Express.</li>
+<li>To run your code for real, install Node.js, run <code>npm install express</code> and save your files; most code here works unchanged (see the limits above).</li>
+</ul>
+</main>
+<script>
+document.addEventListener('click',function(e){
+  var b=e.target.closest('.try');if(!b)return;
+  try{sessionStorage.setItem('ex-pending',b.dataset.d)}catch(x){}
+  location.href='index.html';
+});
+</script>
+</body></html>
